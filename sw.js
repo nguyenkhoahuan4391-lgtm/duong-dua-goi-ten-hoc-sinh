@@ -1,4 +1,4 @@
-const CACHE_NAME = 'duong-dua-goi-ten-v3';
+const CACHE_NAME = 'duong-dua-goi-ten-v4';
 const ASSETS = ['./', './index.html', './web/web.css', './web/app.js'];
 
 self.addEventListener('install', (event) => {

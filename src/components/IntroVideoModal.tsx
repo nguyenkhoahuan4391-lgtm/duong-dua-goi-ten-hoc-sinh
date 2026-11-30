@@ -17,6 +17,8 @@ function detectPreferredFormat(): VideoAspectFormat {
 
 export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClose }) => {
   const [format, setFormat] = useState<VideoAspectFormat>(() => detectPreferredFormat());
+  const [sourceIdx, setSourceIdx] = useState<number>(0);
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const stopAndClose = useCallback(() => {
@@ -32,6 +34,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClos
     onClose();
   }, [onClose]);
 
+  // Re-sync format with current viewport/orientation whenever modal opens or device rotates
   useEffect(() => {
     if (!isOpen) return;
     setFormat(detectPreferredFormat());
@@ -54,6 +57,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClos
     };
   }, [isOpen]);
 
+  // ESC key closes modal and stops audio immediately
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -65,6 +69,13 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClos
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, stopAndClose]);
+
+  // Reset fallback index whenever modal opens or aspect format switches
+  useEffect(() => {
+    if (!isOpen) return;
+    setSourceIdx(0);
+    setLoadFailed(false);
+  }, [isOpen, format]);
 
   const handleToggleFormat = () => {
     const vid = videoRef.current;
@@ -81,11 +92,22 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClos
   if (!isOpen) return null;
 
   const isVertical = format === '9:16';
-  const basePrefix =
-    typeof window !== 'undefined' && window.location.protocol === 'file:' ? './public/' : './';
-  const videoSrc = isVertical
-    ? `${basePrefix}videos/intro-9x16.mp4`
-    : `${basePrefix}videos/intro-16x9.mp4`;
+  const fileName = isVertical ? 'intro-9x16.mp4' : 'intro-16x9.mp4';
+  const isFileProtocol = typeof window !== 'undefined' && window.location.protocol === 'file:';
+  const candidateSources = isFileProtocol
+    ? [
+        `./public/videos/${fileName}`,
+        `./videos/${fileName}`,
+        `https://raw.githubusercontent.com/nguyenkhoahuan4391-lgtm/duong-dua-goi-ten-hoc-sinh/main/videos/${fileName}`,
+        `https://raw.githubusercontent.com/nguyenkhoahuan4391-lgtm/duong-dua-goi-ten-hoc-sinh/gh-pages/videos/${fileName}`,
+      ]
+    : [
+        `./videos/${fileName}`,
+        `./public/videos/${fileName}`,
+        `https://raw.githubusercontent.com/nguyenkhoahuan4391-lgtm/duong-dua-goi-ten-hoc-sinh/main/videos/${fileName}`,
+        `https://raw.githubusercontent.com/nguyenkhoahuan4391-lgtm/duong-dua-goi-ten-hoc-sinh/gh-pages/videos/${fileName}`,
+      ];
+  const videoSrc = candidateSources[Math.min(sourceIdx, candidateSources.length - 1)];
 
   return (
     <div
@@ -102,6 +124,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClos
           isVertical ? 'w-auto max-w-[92vw]' : 'w-full max-w-4xl'
         }`}
       >
+        {/* Compact Modal Header */}
         <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Film className="w-4 h-4 text-red-600 shrink-0" />
@@ -142,6 +165,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClos
           </div>
         </div>
 
+        {/* Adaptive Video Player Container */}
         <div className="bg-slate-950 flex items-center justify-center overflow-hidden">
           <div
             data-testid="intro-video-frame"
@@ -152,16 +176,33 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({ isOpen, onClos
                 : 'aspect-video w-full max-h-[82dvh] flex items-center justify-center'
             }
           >
-            <video
-              key={format}
-              ref={videoRef}
-              data-testid="intro-video-player"
-              src={videoSrc}
-              controls
-              playsInline
-              preload="metadata"
-              className="w-full h-full object-contain bg-black"
-            />
+            {loadFailed ? (
+              <div className="p-6 text-center text-slate-300 text-xs sm:text-sm max-w-md space-y-2">
+                <p className="font-bold text-white">Đang đồng bộ tệp video giới thiệu ({format})</p>
+                <p className="text-slate-400">
+                  Tệp <code className="text-orange-300">{fileName}</code> chưa được tải lên thư mục{' '}
+                  <code className="text-orange-300">videos/</code> trên kho lưu trữ.
+                </p>
+              </div>
+            ) : (
+              <video
+                key={`${format}-${sourceIdx}`}
+                ref={videoRef}
+                data-testid="intro-video-player"
+                src={videoSrc}
+                controls
+                playsInline
+                preload="metadata"
+                onError={() => {
+                  if (sourceIdx + 1 < candidateSources.length) {
+                    setSourceIdx((prev) => prev + 1);
+                  } else {
+                    setLoadFailed(true);
+                  }
+                }}
+                className="w-full h-full object-contain bg-black"
+              />
+            )}
           </div>
         </div>
       </div>
