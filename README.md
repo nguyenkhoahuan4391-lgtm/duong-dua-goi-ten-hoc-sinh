@@ -4,10 +4,11 @@
 
 ## Trải nghiệm & Tải về cho Giáo viên
 
-- **Mở trực tuyến (Tự động lưu đệm Offline PWA sau lần mở đầu):**
+- **Mở trực tuyến & Tự lưu Offline PWA (Máy tính / Điện thoại):**
   👉 **https://nguyenkhoahuan4391-lgtm.github.io/duong-dua-goi-ten-hoc-sinh/**
-- **Chạy Offline 100% bằng 1 tệp duy nhất (Dành cho máy tính lớp học không có mạng):**
-  Tải tệp **[`DuongDuaGoiTen_Offline.html`](./DuongDuaGoiTen_Offline.html)** về máy tính / USB, bấm đúp mở trực tiếp bằng Chrome, Edge hoặc Cốc Cốc là dùng ngay (không cần cài đặt phần mềm).
+  *(Chỉ cần mở đường dẫn trên 1 lần khi có mạng, trình duyệt sẽ tự động lưu đệm toàn bộ ứng dụng qua Service Worker `sw.js` để dùng Offline tại lớp học không cần Wi-Fi/4G).*
+- **Bản 1 tệp `.html` độc lập 100% cho USB / Máy chiếu chưa từng có mạng:**
+  Chạy `npm run build` để xuất tệp `DuongDuaGoiTen_Offline.html` (~740 KB, đóng gói sẵn toàn bộ Font tiếng Việt, giao diện, âm thanh và bộ đọc Excel `.xlsx`/`.csv` trong 1 tệp duy nhất — bấm đúp mở trực tiếp bằng Chrome / Edge / Cốc Cốc).
 
 ![Mã QR Ứng Dụng](./QR_DuongDuaGoiTen.svg)
 
@@ -29,5 +30,5 @@
 ```bash
 npm install
 npm run dev     # Chạy môi trường phát triển
-npm run build   # Đóng gói dist/ và xuất tệp DuongDuaGoiTen_Offline.html
+npm run build   # Đóng gói dist/, web/ và xuất tệp DuongDuaGoiTen_Offline.html
 ```

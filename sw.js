@@ -1,5 +1,5 @@
-const CACHE_NAME = 'duong-dua-goi-ten-v1';
-const ASSETS = ['./', './index.html', './dist/standalone.css', './dist/standalone.js'];
+const CACHE_NAME = 'duong-dua-goi-ten-v2';
+const ASSETS = ['./', './index.html', './web/web.css', './web/app.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

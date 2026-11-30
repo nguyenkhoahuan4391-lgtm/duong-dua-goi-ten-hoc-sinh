@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import * as esbuild from 'esbuild';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,16 +18,16 @@ function dualFileAndServerPlugin(): Plugin {
       handler(html, ctx) {
         if (ctx.server) {
           return html
-            .replace(/<link[^>]*id="standalone-css"[^>]*>\s*/g, '')
+            .replace(/<script[^>]*type="importmap"[^>]*>[\s\S]*?<\/script>\s*/g, '')
             .replace(
-              /<script[^>]*id="standalone-js"[^>]*><\/script>/g,
+              /<script[^>]*id="app-entry"[^>]*>[\s\S]*?<\/script>/g,
               '<script type="module" src="/src/main.tsx"></script>'
             );
         }
         return html;
       },
     },
-    closeBundle() {
+    async closeBundle() {
       const distDir = path.resolve(ROOT_DIR, 'dist');
       if (!fs.existsSync(distDir)) return;
 
@@ -47,6 +48,7 @@ function dualFileAndServerPlugin(): Plugin {
 `;
       fs.writeFileSync(path.join(distDir, 'index.html'), distHtml, 'utf-8');
 
+      // 1. Build 100% self-contained single-file HTML for 1-file USB/Zalo offline sharing
       const cssPath = path.join(distDir, 'standalone.css');
       const jsPath = path.join(distDir, 'standalone.js');
       if (fs.existsSync(cssPath) && fs.existsSync(jsPath)) {
@@ -72,6 +74,41 @@ function dualFileAndServerPlugin(): Plugin {
           singleFileHtml,
           'utf-8'
         );
+
+        // 2. Build lightweight web/ bundle for GitHub Pages + PWA offline caching
+        const webDir = path.resolve(ROOT_DIR, 'web');
+        fs.rmSync(webDir, { recursive: true, force: true });
+        fs.mkdirSync(webDir, { recursive: true });
+        const webCss = cssContent.replace(/@font-face\{[^}]*\}/g, '');
+        fs.writeFileSync(path.join(webDir, 'web.css'), webCss, 'utf-8');
+
+        await esbuild.build({
+          entryPoints: {
+            app: path.resolve(ROOT_DIR, 'src/main.tsx'),
+            engine: path.resolve(ROOT_DIR, 'src/engine/sackRaceEngine.ts'),
+            excel: path.resolve(ROOT_DIR, 'src/utils/excelParser.ts'),
+            roster: path.resolve(ROOT_DIR, 'src/components/StudentRosterPanel.tsx'),
+            racescreen: path.resolve(ROOT_DIR, 'src/components/RaceScreen.tsx'),
+            controls: path.resolve(ROOT_DIR, 'src/components/RaceControlPanel.tsx'),
+            sidebar: path.resolve(ROOT_DIR, 'src/components/ClassSidebar.tsx'),
+          },
+          outdir: webDir,
+          bundle: true,
+          splitting: true,
+          format: 'esm',
+          target: 'es2020',
+          minify: true,
+          chunkNames: 'chunk-[hash]',
+          external: [
+            'react',
+            'react-dom',
+            'react-dom/client',
+            'react/jsx-runtime',
+            'lucide-react',
+            'xlsx',
+          ],
+          loader: { '.css': 'empty', '.woff2': 'empty' },
+        });
       }
     },
   };
@@ -81,6 +118,11 @@ export default defineConfig({
   base: './',
   plugins: [dualFileAndServerPlugin(), react()],
   cacheDir: path.resolve(ROOT_DIR, 'node_modules/.vite'),
+  resolve: {
+    alias: {
+      xlsx: path.resolve(ROOT_DIR, 'node_modules/xlsx/dist/xlsx.mini.min.js'),
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,
@@ -89,6 +131,7 @@ export default defineConfig({
   build: {
     assetsInlineLimit: 100000,
     cssCodeSplit: false,
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       input: path.resolve(ROOT_DIR, 'src/main.tsx'),
       output: {
