@@ -1,4 +1,4 @@
-const CACHE_NAME = 'duong-dua-goi-ten-v2';
+const CACHE_NAME = 'duong-dua-goi-ten-v3';
 const ASSETS = ['./', './index.html', './web/web.css', './web/app.js'];
 
 self.addEventListener('install', (event) => {
@@ -21,6 +21,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.headers.has('range') || event.request.url.includes('/videos/')) return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

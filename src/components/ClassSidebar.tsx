@@ -6,6 +6,7 @@ import {
   Edit3,
   FolderUp,
   Monitor,
+  PlayCircle,
   Plus,
   Trash2,
   Users,
@@ -27,6 +28,7 @@ interface ClassSidebarProps {
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
   onOpenSecretSetup: () => void;
+  onOpenIntroVideo: () => void;
 }
 
 export const ClassSidebar: React.FC<ClassSidebarProps> = ({
@@ -42,6 +44,7 @@ export const ClassSidebar: React.FC<ClassSidebarProps> = ({
   onExportBackup,
   onImportBackup,
   onOpenSecretSetup,
+  onOpenIntroVideo,
 }) => {
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -333,13 +336,25 @@ export const ClassSidebar: React.FC<ClassSidebarProps> = ({
         <div className="flex-1 flex flex-col min-h-0">{renderClassList(false)}</div>
       </aside>
 
-      <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3.5 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div onDoubleClick={onOpenSecretSetup}>
+      <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-1.5">
+          <div onDoubleClick={onOpenSecretSetup} className="min-w-0 flex-1">
             <BrandLogo size="sm" showSubtitle={false} />
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {!presentationMode && (
+              <button
+                type="button"
+                onClick={onOpenIntroVideo}
+                data-testid="mobile-btn-intro-video"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition-colors"
+              >
+                <PlayCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>Giới thiệu</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onTogglePresentationMode}
@@ -359,7 +374,7 @@ export const ClassSidebar: React.FC<ClassSidebarProps> = ({
               type="button"
               onClick={() => setMobileSheetOpen(true)}
               data-testid="mobile-class-picker-btn"
-              className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold max-w-[150px]"
+              className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold max-w-[122px]"
             >
               <Users className="w-3.5 h-3.5 text-red-600 shrink-0" />
               <span className="truncate">{activeClass?.name ?? 'Chọn lớp'}</span>

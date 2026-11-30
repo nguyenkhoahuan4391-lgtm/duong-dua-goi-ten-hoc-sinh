@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PlayCircle } from 'lucide-react';
 import { AppStateData, ClassRoom, RaceSettings, SecretConfig, Student } from './types/race';
 import {
   createId,
@@ -13,6 +14,7 @@ import { ClassSidebar } from './components/ClassSidebar';
 import { StudentRosterPanel } from './components/StudentRosterPanel';
 import { RaceControlPanel } from './components/RaceControlPanel';
 import { SecretSetupModal } from './components/SecretSetupModal';
+import { IntroVideoModal } from './components/IntroVideoModal';
 import { RaceScreen } from './components/RaceScreen';
 
 export const App: React.FC = () => {
@@ -20,6 +22,7 @@ export const App: React.FC = () => {
   const [view, setView] = useState<'setup' | 'race'>('setup');
   const [raceKey, setRaceKey] = useState(1);
   const [secretModalOpen, setSecretModalOpen] = useState(false);
+  const [introModalOpen, setIntroModalOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [customMusicName, setCustomMusicName] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<{ text: string; isError?: boolean } | null>(null);
@@ -319,39 +322,59 @@ export const App: React.FC = () => {
             onExportBackup={handleExportBackup}
             onImportBackup={(f) => void handleImportBackup(f)}
             onOpenSecretSetup={() => setSecretModalOpen(true)}
+            onOpenIntroVideo={() => setIntroModalOpen(true)}
           />
 
-          <main className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-7 max-w-7xl mx-auto w-full">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-              <div className="lg:col-span-7 xl:col-span-8 min-w-0">
-                <StudentRosterPanel
-                  activeClass={activeClass}
-                  presentationMode={presentationMode}
-                  onReplaceStudents={handleReplaceStudents}
-                  onAppendStudents={handleAppendStudents}
-                  onRemoveStudent={handleRemoveStudent}
-                  onToggleCalledStudent={handleToggleCalledStudent}
-                  onSilentToggleSecret={handleSilentToggleSecret}
-                  onResetRound={handleResetRound}
-                  onClearAllStudents={handleClearAllStudents}
-                  onOpenSecretSetup={() => setSecretModalOpen(true)}
-                />
-              </div>
+          <div className="flex-1 min-w-0 flex flex-col">
+            {!presentationMode && (
+              <header className="hidden lg:flex items-center justify-between px-7 py-3 bg-white border-b border-slate-200">
+                <div className="text-xs font-semibold text-slate-500">
+                  Không gian quản lý lớp học • <strong className="text-slate-800">{activeClass.name}</strong>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIntroModalOpen(true)}
+                  data-testid="desktop-btn-intro-video"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold transition-colors shadow-sm"
+                >
+                  <PlayCircle className="w-4 h-4 shrink-0" />
+                  <span>Giới thiệu</span>
+                </button>
+              </header>
+            )}
 
-              <div className="lg:col-span-5 xl:col-span-4 min-w-0">
-                <RaceControlPanel
-                  settings={appState.settings}
-                  totalStudents={activeClass.students.length}
-                  uncalledCount={uncalledCount}
-                  customMusicName={customMusicName}
-                  onUpdateSettings={handleUpdateSettings}
-                  onSelectCustomMusic={handleSelectCustomMusic}
-                  onStartRace={handleStartRace}
-                  onResetAndStartRace={handleResetAndStartRace}
-                />
+            <main className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-7 max-w-7xl mx-auto w-full">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+                <div className="lg:col-span-7 xl:col-span-8 min-w-0">
+                  <StudentRosterPanel
+                    activeClass={activeClass}
+                    presentationMode={presentationMode}
+                    onReplaceStudents={handleReplaceStudents}
+                    onAppendStudents={handleAppendStudents}
+                    onRemoveStudent={handleRemoveStudent}
+                    onToggleCalledStudent={handleToggleCalledStudent}
+                    onSilentToggleSecret={handleSilentToggleSecret}
+                    onResetRound={handleResetRound}
+                    onClearAllStudents={handleClearAllStudents}
+                    onOpenSecretSetup={() => setSecretModalOpen(true)}
+                  />
+                </div>
+
+                <div className="lg:col-span-5 xl:col-span-4 min-w-0">
+                  <RaceControlPanel
+                    settings={appState.settings}
+                    totalStudents={activeClass.students.length}
+                    uncalledCount={uncalledCount}
+                    customMusicName={customMusicName}
+                    onUpdateSettings={handleUpdateSettings}
+                    onSelectCustomMusic={handleSelectCustomMusic}
+                    onStartRace={handleStartRace}
+                    onResetAndStartRace={handleResetAndStartRace}
+                  />
+                </div>
               </div>
-            </div>
-          </main>
+            </main>
+          </div>
 
           <SecretSetupModal
             isOpen={secretModalOpen}
@@ -360,6 +383,11 @@ export const App: React.FC = () => {
             onUpdateSecretConfig={handleUpdateSecretConfig}
             onSyncCallCount={(c) => handleUpdateSettings({ callCount: c })}
             onClose={() => setSecretModalOpen(false)}
+          />
+
+          <IntroVideoModal
+            isOpen={introModalOpen}
+            onClose={() => setIntroModalOpen(false)}
           />
         </>
       ) : (
